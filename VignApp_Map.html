@@ -338,6 +338,10 @@ body {
 /* Etichetta esito: stessa tipografia dello stato del campione (11px, bold) */
 .esito-tag { display: inline-block; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; padding: 3px 10px; border-radius: 20px; }
 .ril-right .esito-tag { padding: 0; background: none; border-radius: 0; }
+/* Moltiplicazione: stessa scheda del risultato, accento verde */
+.ris-box.molt { border-left-color: #5B8C2A; }
+.ril-right .molt-line { text-align: right; max-width: 150px; white-space: normal; line-height: 1.25; }
+.cf-molt-hint { font-size: 12px; line-height: 1.4; color: #3d6b12; background: #EEF6E3; border-radius: 10px; padding: 9px 11px; margin-bottom: 14px; }
 
 /* ── VIGNETI LIST ── */
 .list-header {
@@ -1969,6 +1973,10 @@ body.rilievo-fullscreen #bottom-nav { display: none; }
   </div>
   <div class="filter-row">
     <div class="fchip active" onclick="setSmpFilter(this,'all')">Tutti</div>
+    <div class="fchip" onclick="setSmpFilter(this,'Moltiplicazione')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Moltiplicazione
+    </div>
     <div class="fchip" onclick="setSmpFilter(this,'Genetica')">
       <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.999-2.518 3.997-2.807 5.994"/><path d="m17 6-2.5-2.5"/><path d="m14 8-1-1"/><path d="m7 18 2.5 2.5"/><path d="m10 16 1 1"/></svg>
       Genetica
@@ -2013,11 +2021,16 @@ body.rilievo-fullscreen #bottom-nav { display: none; }
       <input type="text" id="cf-codice" placeholder="Es. DC_260923_01">
     </div>
     <div class="form-group">
-      <label>Tipo di campione</label>
+      <label>Finalità del campione</label>
+      <div class="tipo-chips" id="cf-fin-chips"></div>
+      <div id="cf-fin-hint" style="font-size:11px;color:var(--text-soft);margin-top:6px"></div>
+    </div>
+    <div class="form-group">
+      <label>Origine del campione</label>
       <div class="tipo-chips" id="cf-mode-chips"></div>
       <div id="cf-mode-hint" style="font-size:11px;color:var(--text-soft);margin-top:6px"></div>
     </div>
-    <div class="form-group">
+    <div class="form-group" id="cf-prelievo-group">
       <label>Prelievo da</label>
       <div class="tipo-chips" id="cf-prelievo-chips"></div>
     </div>
@@ -2068,8 +2081,29 @@ body.rilievo-fullscreen #bottom-nav { display: none; }
       <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap" id="cf-filare-filter"></div>
       <div class="plant-picker" id="cf-plant-picker"></div>
     </div>
-    <div class="form-group">
-      <label>Parte della pianta *</label>
+    <div class="cf-molt-only" style="display:none">
+      <div class="cf-molt-hint" id="cf-molt-hint"></div>
+      <div class="form-group">
+        <label>Materiale per la moltiplicazione *</label>
+        <select id="cf-molt-materiale">
+          <option value="">— seleziona —</option>
+          <option>Varietà</option>
+          <option>Portainnesto</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Quantità (n° pezzi)</label>
+          <input type="number" id="cf-molt-qta" min="1" step="1" placeholder="Es. 20">
+        </div>
+        <div class="form-group">
+          <label>Destinazione</label>
+          <input type="text" id="cf-molt-dest" placeholder="Es. vivaio, serra…">
+        </div>
+      </div>
+    </div>
+    <div class="form-group cf-analisi-only">
+      <label id="cf-parte-lbl">Parte della pianta *</label>
       <select id="cf-parte">
         <option value="">— seleziona —</option>
         <option>Foglia</option>
@@ -2088,11 +2122,11 @@ body.rilievo-fullscreen #bottom-nav { display: none; }
         <option>Altro (vedi note)</option>
       </select>
     </div>
-    <div class="form-group">
+    <div class="form-group cf-analisi-only">
       <label>Tipo di analisi * <span id="cf-tipo-count" style="font-weight:500;color:var(--text-soft);text-transform:none;letter-spacing:0">(puoi sceglierne più di uno)</span></label>
       <div id="cf-tipo-wrap"></div>
     </div>
-    <div class="form-group">
+    <div class="form-group cf-analisi-only">
       <label>Laboratorio</label>
       <input type="text" id="cf-lab" placeholder="Es. Ersa Lab – Pozzuolo, IGA Udine…">
     </div>
@@ -2101,7 +2135,7 @@ body.rilievo-fullscreen #bottom-nav { display: none; }
         <label>Data prelievo *</label>
         <input type="date" id="cf-data">
       </div>
-      <div class="form-group">
+      <div class="form-group cf-analisi-only">
         <label>N° contenitori</label>
         <input type="number" id="cf-ncontenitori" placeholder="1" min="1">
       </div>
@@ -2463,6 +2497,7 @@ function enhanceAllSelects() {
   enhanceSelect('cf-rilievo',      'sel-face-form');
   enhanceSelect('cf-vigneto',      'sel-face-form');
   enhanceSelect('cf-parte',        'sel-face-form');
+  enhanceSelect('cf-molt-materiale','sel-face-form');
   enhanceSelect('rl-vig-filter',   'sel-face-mid', { flex: true });
   enhanceSelect('rie-stato',       'sel-face-mid');
 }
@@ -4020,7 +4055,7 @@ function openPlantModal(p) {
       `<div style="display:flex;align-items:center;gap:6px;font-size:12px;background:#E6F5F5;border-radius:8px;padding:5px 8px;">` +
         `<span style="color:#0D7680;">${UI_ICONS.flask}</span>` +
         `<span style="font-family:var(--font-mono);font-weight:700;">${esc(c.codice||'—')}</span>` +
-        `<span style="color:var(--text-soft);">${esc(c.tipo||'')}${c.data ? ' · ' + esc(c.data) : ''}</span>` +
+        `<span style="color:var(--text-soft);">${esc(smpTipoLabel(c)||'')}${c.data ? ' · ' + esc(c.data) : ''}</span>` +
       `</div>`
     ).join('');
   } else {
@@ -4866,6 +4901,69 @@ function toggleTipoAnalisi(label) {
 }
 function setSelectedTipi(arr) { selectedTipi = [...arr]; renderTipoPicker(); }
 
+/* ═══════════ FINALITÀ DEL CAMPIONE: analisi / moltiplicazione / entrambi ═══════════
+   Campi salvati sul campione:
+     finalita        → 'analisi' (default, anche per i campioni vecchi senza campo) |
+                       'moltiplicazione' | 'entrambi'
+     moltiplicazione → { materiale, quantita, destinazione } (+ fase, dataAvvio, dataFine
+                       che vengono gestiti SOLO dal desktop)
+   - 'moltiplicazione': materiale prelevato solo per essere propagato → nessun aspetto
+     di laboratorio (parte pianta, tipo analisi, laboratorio, contenitori, risultato).
+   - 'entrambi': una parte del campione va in analisi, l'altra resta per la moltiplicazione,
+     che può partire solo se l'esito dell'analisi risulta NEGATIVO (il risultato si
+     inserisce dal desktop e qui si vede in sola lettura). */
+const FINALITA_CAMP = [['analisi','Analisi'],['moltiplicazione','Moltiplicazione'],['entrambi','Analisi + moltiplicazione']];
+function finalitaCampione(c) { const f = c && c.finalita; return (f === 'moltiplicazione' || f === 'entrambi') ? f : 'analisi'; }
+function haAnalisi(c) { return finalitaCampione(c) !== 'moltiplicazione'; }
+function haMolt(c)    { return finalitaCampione(c) !== 'analisi'; }
+function smpFinalitaLabel(c) { const f = finalitaCampione(c); return (FINALITA_CAMP.find(x => x[0] === f) || [])[1] || 'Analisi'; }
+/* etichetta "tipo" del campione per titoli ed elenchi */
+function smpTipoLabel(c) {
+  const f = finalitaCampione(c);
+  if (f === 'moltiplicazione') return 'Moltiplicazione';
+  if (f === 'entrambi') return (c.tipo || '—') + ' + moltiplicazione';
+  return c.tipo || '';
+}
+/* Stato della moltiplicazione: fase manuale (impostata dal desktop) oppure derivato dall'esito dell'analisi */
+function moltStato(c) {
+  if (!haMolt(c)) return null;
+  const m = c.moltiplicazione || {};
+  if (m.fase === 'Avviata')  return { key: 'avviata',  label: 'Moltiplicazione avviata',  badge: 'badge-blue' };
+  if (m.fase === 'Conclusa') return { key: 'conclusa', label: 'Moltiplicazione conclusa', badge: 'badge-green' };
+  if (m.fase === 'Scartata') return { key: 'scartata', label: 'Moltiplicazione scartata', badge: 'badge-grey' };
+  if (finalitaCampione(c) === 'moltiplicazione') return { key: 'da-avviare', label: 'Da avviare', badge: 'badge-amber' };
+  if (!c.risultato) return { key: 'attesa', label: 'In attesa esito analisi', badge: 'badge-amber' };
+  const e = c.risultato.esito;
+  if (e === 'Negativo') return { key: 'via-libera', label: 'Via libera: esito negativo', badge: 'badge-green' };
+  if (e === 'Positivo') return { key: 'non-idoneo', label: 'Non idoneo: esito positivo', badge: 'badge-red' };
+  if (e === 'Dubbio / da ripetere') return { key: 'attesa', label: 'In attesa: esito dubbio', badge: 'badge-amber' };
+  return { key: 'da-valutare', label: 'Esito da valutare', badge: 'badge-grey' };
+}
+let cfFinalita = 'analisi';
+function renderCfFinChips() {
+  const w = document.getElementById('cf-fin-chips'); if (!w) return;
+  w.innerHTML = FINALITA_CAMP.map(([k, l]) =>
+    '<div class="vig-chip' + (cfFinalita === k ? ' active' : '') + '" onclick="setCfFinalita(\'' + k + '\')">' + l + '</div>').join('');
+}
+function applyCfFinalitaUI() {
+  const an = cfFinalita !== 'moltiplicazione', mo = cfFinalita !== 'analisi';
+  document.querySelectorAll('.cf-analisi-only').forEach(el => { el.style.display = an ? '' : 'none'; });
+  document.querySelectorAll('.cf-molt-only').forEach(el => { el.style.display = mo ? '' : 'none'; });
+  const pg = document.getElementById('cf-prelievo-group'); if (pg) pg.style.display = cfFinalita === 'moltiplicazione' ? 'none' : '';
+  if (cfFinalita === 'moltiplicazione') cfPrelievo = 'Pianta singola';
+  const pl = document.getElementById('cf-parte-lbl'); if (pl) pl.textContent = cfFinalita === 'entrambi' ? 'Parte della pianta per l\'analisi *' : 'Parte della pianta *';
+  const h = document.getElementById('cf-fin-hint');
+  if (h) h.textContent = cfFinalita === 'moltiplicazione'
+    ? 'Materiale prelevato solo per essere moltiplicato: niente analisi di laboratorio.'
+    : (cfFinalita === 'entrambi' ? 'Una parte va in analisi, l\'altra viene portata a moltiplicazione se l\'esito è negativo.' : '');
+  const mh = document.getElementById('cf-molt-hint');
+  if (mh) mh.textContent = cfFinalita === 'entrambi'
+    ? 'Materiale tenuto da parte: la moltiplicazione potrà partire solo dopo un esito negativo dell\'analisi (il risultato si inserisce dal PC).'
+    : 'Indica se si tratta di varietà o portainnesto e quanti pezzi.';
+  renderCfPrelievoChips();
+}
+function setCfFinalita(f) { cfFinalita = f; renderCfFinChips(); applyCfFinalitaUI(); }
+
 let smpFilter = 'all';
 let editingCampioneId = null;
 let selectedPiante = [];
@@ -4969,7 +5067,10 @@ function openNewCampione() {
   ['cf-pool-n','cf-spot-pos','cf-sintomi','cf-lat','cf-lon'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   const gst = document.getElementById('cf-gps-status'); if (gst) gst.textContent = '';
   populateCfVigneto('');
+  cfFinalita = 'analisi';
+  ['cf-molt-materiale','cf-molt-qta','cf-molt-dest'].forEach(id => { const el = document.getElementById(id); if (el) { el.value = ''; if (el._syncFace) el._syncFace(); } });
   setCfMode('rilievo');
+  renderCfFinChips(); applyCfFinalitaUI();
   document.getElementById('cf-data').value = new Date().toISOString().split('T')[0];
   document.getElementById('cf-operatore').value = getCurrentUserName();
   document.getElementById('cf-codice').value = generateCampioneCodice(document.getElementById('cf-data').value);
@@ -5047,6 +5148,9 @@ function updatePianteCount() {
 }
 
 function saveCampione() {
+  const fin = cfFinalita, an = fin !== 'moltiplicazione', mo = fin !== 'analisi';
+  const existingC = editingCampioneId ? campioni.find(x => x.id === editingCampioneId) : null;
+  if (fin === 'moltiplicazione') cfPrelievo = 'Pianta singola';
   const spot = (cfMode === 'spot');
   const rilId = spot ? '' : document.getElementById('cf-rilievo').value;
   if (spot) {
@@ -5056,10 +5160,13 @@ function saveCampione() {
     if (!rilId) { showToast('Seleziona un rilievo'); return; }
     if (selectedPiante.length === 0) { showToast('Seleziona almeno una pianta'); return; }
   }
-  const parte = document.getElementById('cf-parte').value;
-  if (!parte) { showToast('Seleziona la parte della pianta'); return; }
-  if (selectedTipi.length === 0) { showToast('Seleziona almeno un tipo di analisi'); return; }
-  const tipoFields = tipoFieldsFromLabels(selectedTipi);
+  const parte = an ? document.getElementById('cf-parte').value : '';
+  if (an && !parte) { showToast('Seleziona la parte della pianta'); return; }
+  if (an && selectedTipi.length === 0) { showToast('Seleziona almeno un tipo di analisi'); return; }
+  const moltMateriale = mo ? document.getElementById('cf-molt-materiale').value : '';
+  if (mo && !moltMateriale) { showToast('Indica il materiale per la moltiplicazione'); return; }
+  if (!an && existingC && existingC.risultato) { showToast('Questo campione ha già un risultato di laboratorio: non può diventare "solo moltiplicazione"'); return; }
+  const tipoFields = an ? tipoFieldsFromLabels(selectedTipi) : { tipiAnalisi: [], tipoCategories: [], tipoCategory: '', tipo: '' };
   const data = document.getElementById('cf-data').value;
   if (!data) { showToast('Inserisci la data di prelievo'); return; }
 
@@ -5085,7 +5192,7 @@ function saveCampione() {
   const spotV = spot ? vineyards.find(v => v.id === document.getElementById('cf-vigneto').value) : null;
   const _lat = parseFloat(document.getElementById('cf-lat').value), _lon = parseFloat(document.getElementById('cf-lon').value);
 
-  const existingC = editingCampioneId ? campioni.find(x => x.id === editingCampioneId) : null;
+  const moltQta = mo ? parseInt(document.getElementById('cf-molt-qta').value, 10) : NaN;
 
   const campoComuni = {
     codice:        document.getElementById('cf-codice').value,
@@ -5093,6 +5200,9 @@ function saveCampione() {
     vineyardId:    spot ? (spotV ? spotV.id : '') : (r ? r.vineyardId : ''),
     vineyardName:  spot ? (spotV ? spotV.name : 'Campione spot') : (r ? r.vineyardName : ''),
     spot,
+    finalita:      fin,
+    // 'fase', 'dataAvvio', 'dataFine' (gestite dal desktop) vengono conservate in modifica
+    moltiplicazione: mo ? { ...((existingC && existingC.moltiplicazione) || {}), materiale: moltMateriale, quantita: isFinite(moltQta) ? moltQta : '', destinazione: document.getElementById('cf-molt-dest').value.trim() } : undefined,
     prelievo:      cfPrelievo,
     nPiantePool:   cfPrelievo === 'Pool di piante' ? (spot ? parseInt(document.getElementById('cf-pool-n').value, 10) : selectedPiante.length) : '',
     statoPianta:   spot ? cfSpotStato : '',
@@ -5104,9 +5214,9 @@ function saveCampione() {
     pianteDettaglio,                          // <-- NUOVO: array con GPS
     parte,
     ...tipoFields,                            // tipo, tipoCategory, tipoCategories, tipiAnalisi
-    laboratorio:   document.getElementById('cf-lab').value,
+    laboratorio:   an ? document.getElementById('cf-lab').value : '',
     data,
-    nContenitori:  document.getElementById('cf-ncontenitori').value,
+    nContenitori:  an ? document.getElementById('cf-ncontenitori').value : '',
     operatore:     document.getElementById('cf-operatore').value,
     stato:         existingC ? (existingC.stato || 'Prelevato') : 'Prelevato',
     conservazione: existingC ? (existingC.conservazione || '') : '',
@@ -5119,7 +5229,8 @@ function saveCampione() {
     showToast('Campione aggiornato');
   } else {
     campioni.push({ id: 'c_' + Date.now(), ...campoComuni, createdAt: new Date().toISOString() });
-    showToast(spot ? 'Campione spot salvato' : 'Campione salvato — ' + selectedPiante.length + ' piante');
+    const lbl = fin === 'moltiplicazione' ? 'Campione per moltiplicazione' : (fin === 'entrambi' ? 'Campione (analisi + moltiplicazione)' : 'Campione');
+    showToast(spot ? lbl + ' spot salvato' : lbl + ' salvato — ' + selectedPiante.length + ' piante');
   }
 
   saveCampioniData();
@@ -5160,12 +5271,35 @@ function renderRisultatoHtml(c) {
   </div>`;
 }
 
+/* Scheda moltiplicazione (sola lettura: fase e via libera si gestiscono dal desktop) */
+function renderMoltiplicazioneHtml(c) {
+  const m = c.moltiplicazione || {}, ms = moltStato(c);
+  const row = (l, v) => v ? `<div class="ris-row"><span class="l">${l}</span><span class="v">${esc(String(v))}</span></div>` : '';
+  const fmtData = d => { if (!d) return ''; const x = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return x ? `${x[3]}/${x[2]}/${x[1]}` : d; };
+  const msg = {
+    'attesa': 'Il materiale è tenuto da parte: la moltiplicazione potrà partire solo se l\'analisi risulterà negativa. L\'esito viene inserito dal PC e compare qui dopo l\'importazione.',
+    'via-libera': 'L\'analisi è risultata negativa: il materiale può essere avviato a moltiplicazione.',
+    'non-idoneo': 'L\'analisi è risultata positiva: il materiale non è idoneo alla moltiplicazione.',
+    'da-valutare': 'Esito non conclusivo: la decisione si prende dal PC.'
+  }[ms.key] || '';
+  return `<div class="ris-box molt">
+    <div class="ris-head">Moltiplicazione</div>
+    <div class="ris-row"><span class="l">Stato</span><span class="v"><span class="esito-tag ${ms.badge}">${esc(ms.label)}</span></span></div>
+    ${row('Materiale', m.materiale)}
+    ${row('Quantità', m.quantita)}
+    ${row('Destinazione', m.destinazione)}
+    ${row('Data avvio', fmtData(m.dataAvvio))}
+    ${row('Data conclusione', fmtData(m.dataFine))}
+    ${msg ? `<div class="ris-wait" style="margin-top:6px">${msg}</div>` : ''}
+  </div>`;
+}
+
 function renderCampioni() {
   const list = document.getElementById('campioni-list');
   if (!list) return;
   const search = (document.getElementById('smp-search') || {value:''}).value.toLowerCase();
   let filtered = campioni.filter(c => {
-    const ms = smpFilter === 'all' || categorieCampione(c).includes(smpFilter) || c.tipo === smpFilter;
+    const ms = smpFilter === 'all' || (smpFilter === 'Moltiplicazione' ? haMolt(c) : (categorieCampione(c).includes(smpFilter) || c.tipo === smpFilter));
     const mq = !search || (c.piante||[]).some(p => p.toLowerCase().includes(search))
       || (c.posizione||'').toLowerCase().includes(search)
       || (c.sintomi||'').toLowerCase().includes(search)
@@ -5174,6 +5308,7 @@ function renderCampioni() {
       || (c.laboratorio||'').toLowerCase().includes(search)
       || (c.vineyardName||'').toLowerCase().includes(search)
       || (c.codice||'').toLowerCase().includes(search)
+      || (haMolt(c) && (('moltiplicazione ' + ((c.moltiplicazione && c.moltiplicazione.materiale) || '') + ' ' + ((c.moltiplicazione && c.moltiplicazione.destinazione) || '')).toLowerCase().includes(search)))
       || (c.risultato && (
             (c.risultato.esito||'').toLowerCase().includes(search)
          || (c.risultato.numeroReferto||'').toLowerCase().includes(search)
@@ -5207,17 +5342,21 @@ function renderCampioni() {
   list.innerHTML = groupNames.map(name => {
     const cards = groups[name].map(c => {
       const sc = STATO_CLR[c.stato] || '#9CA3AF';
+      const an = haAnalisi(c), ms = moltStato(c), m = c.moltiplicazione || {};
+      const metaParts = [c.spot ? 'Spot · ' + (c.statoPianta || 'stato n.d.') + (c.prelievo === 'Pool di piante' && an ? ' · Pool' : '') : (c.piante ? c.piante.length : 0) + ' piante'];
+      if (an) { metaParts.push(c.parte || '—'); if (c.laboratorio) metaParts.push(c.laboratorio); }
+      else if (m.materiale) metaParts.push(m.materiale + (m.quantita ? ' ×' + m.quantita : ''));
       return `<div class="ril-card" onclick="openSmpModal('${c.id}')">`+
         `<div class="ril-card-body">`+
-          `<div class="ril-strip" style="background:#0D7680"></div>`+
+          `<div class="ril-strip" style="background:${an ? '#0D7680' : '#5B8C2A'}"></div>`+
           `<div class="ril-inner">`+
-            `<div class="ril-vineyard">${c.codice ? esc(c.codice) + ' — ' : ''}${esc(c.tipo)||'—'}</div>`+
+            `<div class="ril-vineyard">${c.codice ? esc(c.codice) + ' — ' : ''}${esc(smpTipoLabel(c))||'—'}</div>`+
             `<div class="ril-date">${esc(c.data)||'—'}${c.operatore ? ' · ' + esc(c.operatore) : ''}</div>`+
-            `<div class="ril-meta">${c.spot ? 'Spot · ' + esc(c.statoPianta || 'stato n.d.') + (c.prelievo === 'Pool di piante' ? ' · Pool' : '') : (c.piante ? c.piante.length : 0) + ' piante'} · ${esc(c.parte)||'—'}${c.laboratorio ? ' · ' + esc(c.laboratorio) : ''}</div>`+
+            `<div class="ril-meta">${metaParts.map(esc).join(' · ')}</div>`+
           `</div>`+
           `<div class="ril-right">`+
-            `<span style="font-size:11px;font-weight:700;color:${sc}">${c.stato||'—'}</span>`+
-            esitoBadge(c)+
+            (an ? `<span style="font-size:11px;font-weight:700;color:${sc}">${c.stato||'—'}</span>` + esitoBadge(c) : '')+
+            (ms ? `<span class="esito-tag molt-line ${ms.badge}">${an ? 'Molt.: ' : ''}${esc(ms.label)}</span>` : '')+
           `</div>`+
         `</div>`+
       `</div>`;
@@ -5238,25 +5377,34 @@ function openSmpModal(id) {
   if (!c) return;
   editingCampioneId = id;
   const r = rilievi.find(x => x.id === c.rilievodId);
-  document.getElementById('sdm-title').textContent = c.tipo || 'Campione';
+  const an = haAnalisi(c), mo = haMolt(c), mm = c.moltiplicazione || {};
+  document.getElementById('sdm-title').textContent = smpTipoLabel(c) || 'Campione';
   document.getElementById('sdm-id').textContent = c.id;
   const grid = document.getElementById('sdm-grid');
-  grid.innerHTML = [
+  const rowsDet = [
     ['Codice campione', c.codice || '—'],
     ['Vigneto',       c.vineyardName || (r ? r.vineyardName : '—')],
     ['Data',          c.data || '—'],
+    ['Finalità',      smpFinalitaLabel(c)]
+  ];
+  if (an) rowsDet.push(
     ['Parte pianta',  c.parte || '—'],
     ['Analisi richieste', (c.tipiAnalisi && c.tipiAnalisi.length) ? c.tipiAnalisi.join(', ') : (c.tipo || '—')],
     ['Laboratorio',   c.laboratorio || '—'],
-    ['N° contenitori',c.nContenitori || '—'],
-    ['Operatore',     c.operatore || '—'],
-    ['Conservazione', c.conservazione || '—'],
-    ['Stato',         c.stato || '—'],
-  ].concat(smpPrelievoLabel(c) ? [['Prelievo', smpPrelievoLabel(c)]] : []).concat(c.spot ? [['Tipo campione', 'Spot (senza rilievo)'], ['Stato pianta', c.statoPianta || '—']] : []).map(([l,v]) => '<div class="mig-item"><label>' + esc(l) + '</label><span>' + esc(v) + '</span></div>').join('');
+    ['N° contenitori',c.nContenitori || '—']);
+  if (mo) rowsDet.push(
+    ['Materiale moltiplicazione', mm.materiale || '—'],
+    ['Quantità',      mm.quantita || '—'],
+    ['Destinazione',  mm.destinazione || '—']);
+  rowsDet.push(['Operatore', c.operatore || '—'], ['Conservazione', c.conservazione || '—']);
+  if (an) rowsDet.push(['Stato', c.stato || '—']);
+  if (an && smpPrelievoLabel(c)) rowsDet.push(['Prelievo', smpPrelievoLabel(c)]);
+  if (c.spot) rowsDet.push(['Tipo campione', 'Spot (senza rilievo)'], ['Stato pianta', c.statoPianta || '—']);
+  grid.innerHTML = rowsDet.map(([l,v]) => '<div class="mig-item"><label>' + esc(l) + '</label><span>' + esc(v) + '</span></div>').join('');
 
   // Risultato analisi di laboratorio (se già importato dal PC)
   const rb = document.getElementById('sdm-risultato');
-  if (rb) rb.innerHTML = renderRisultatoHtml(c);
+  if (rb) rb.innerHTML = (an ? renderRisultatoHtml(c) : '') + (mo ? renderMoltiplicazioneHtml(c) : '');
 
   // Piante con coordinate GPS
   const pp = document.getElementById('sdm-piante');
@@ -5330,7 +5478,15 @@ function editCampioneFromModal() {
   document.getElementById('cf-lat').value = c.lat != null ? c.lat : '';
   document.getElementById('cf-lon').value = c.lon != null ? c.lon : '';
   document.getElementById('cf-gps-status').textContent = '';
+  cfFinalita = finalitaCampione(c);
+  const _mm = c.moltiplicazione || {};
+  { const _ms = document.getElementById('cf-molt-materiale'); // valori storici non più in elenco: restano visibili
+    if (_mm.materiale && ![..._ms.options].some(o => o.value === _mm.materiale)) { const o = document.createElement('option'); o.value = _mm.materiale; o.textContent = _mm.materiale + ' (valore storico)'; _ms.appendChild(o); } }
+  setSel('cf-molt-materiale', _mm.materiale || '');
+  document.getElementById('cf-molt-qta').value = _mm.quantita || '';
+  document.getElementById('cf-molt-dest').value = _mm.destinazione || '';
   setCfMode(c.spot ? 'spot' : 'rilievo');
+  renderCfFinChips(); applyCfFinalitaUI();
   if (!c.spot) loadPiantePicker(true);
   setSel('cf-parte', c.parte || '');
   // Set tipo
@@ -5384,7 +5540,8 @@ function exportCampioniCsv() {
     'Latitudine', 'Longitudine', 'GPS disponibile',
     'N contenitori', 'Operatore', 'Stato', 'Conservazione', 'Note',
     'Esito', 'Data referto', 'N referto', 'Metodo', 'Parametri', 'Note referto',
-    'Tipo campione', 'Stato pianta (spot)', 'Sintomi', 'Posizione / riferimento', 'Prelievo', 'N piante pool'
+    'Tipo campione', 'Stato pianta (spot)', 'Sintomi', 'Posizione / riferimento', 'Prelievo', 'N piante pool',
+    'Finalità', 'Materiale moltiplicazione', 'Quantità moltiplicazione', 'Destinazione moltiplicazione', 'Stato moltiplicazione', 'Data avvio moltiplicazione'
   ];
 
   const rows = [];
@@ -5429,7 +5586,13 @@ function exportCampioniCsv() {
         c.spot ? (c.sintomi || '') : '',
         c.spot ? (c.posizione || '') : '',
         c.prelievo || '',
-        c.prelievo === 'Pool di piante' ? (c.nPiantePool || (c.piante || []).length) : ''
+        c.prelievo === 'Pool di piante' ? (c.nPiantePool || (c.piante || []).length) : '',
+        smpFinalitaLabel(c),
+        (c.moltiplicazione && c.moltiplicazione.materiale) || '',
+        (c.moltiplicazione && c.moltiplicazione.quantita) || '',
+        (c.moltiplicazione && c.moltiplicazione.destinazione) || '',
+        (moltStato(c) || {}).label || '',
+        (c.moltiplicazione && c.moltiplicazione.dataAvvio) || ''
       ]);
     });
   });
