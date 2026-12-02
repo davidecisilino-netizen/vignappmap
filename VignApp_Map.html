@@ -4928,9 +4928,11 @@ function smpTipoLabel(c) {
 function moltStato(c) {
   if (!haMolt(c)) return null;
   const m = c.moltiplicazione || {};
+  if (m.fase === 'Risanamento') return { key: 'risanamento', label: 'Risanamento in corso', badge: 'badge-blue' };
   if (m.fase === 'Avviata')  return { key: 'avviata',  label: 'Moltiplicazione avviata',  badge: 'badge-blue' };
   if (m.fase === 'Conclusa') return { key: 'conclusa', label: 'Moltiplicazione conclusa', badge: 'badge-green' };
-  if (m.fase === 'Scartata') return { key: 'scartata', label: 'Moltiplicazione scartata', badge: 'badge-grey' };
+  if (m.fase === 'Scartata') return { key: 'scartata', label: (m.risanamento && m.risanamento.esito === 'Fallito') ? 'Scartato: risanamento non riuscito' : 'Moltiplicazione scartata', badge: 'badge-grey' };
+  if (m.risanamento && m.risanamento.esito === 'Riuscito') return { key: 'risanato', label: 'Risanato: via libera moltiplicazione', badge: 'badge-green' };
   if (finalitaCampione(c) === 'moltiplicazione') return { key: 'da-avviare', label: 'Da avviare', badge: 'badge-amber' };
   if (!c.risultato) return { key: 'attesa', label: 'In attesa esito analisi', badge: 'badge-amber' };
   const e = c.risultato.esito;
@@ -5279,7 +5281,9 @@ function renderMoltiplicazioneHtml(c) {
   const msg = {
     'attesa': 'Il materiale è tenuto da parte: la moltiplicazione potrà partire solo se l\'analisi risulterà negativa. L\'esito viene inserito dal PC e compare qui dopo l\'importazione.',
     'via-libera': 'L\'analisi è risultata negativa: il materiale può essere avviato a moltiplicazione.',
-    'non-idoneo': 'L\'analisi è risultata positiva: il materiale non è idoneo alla moltiplicazione.',
+    'non-idoneo': 'L\'analisi è risultata positiva: il materiale non è idoneo alla moltiplicazione (dal PC si può tentare il risanamento).',
+    'risanamento': 'Risanamento in corso: l\'esito viene confermato dal PC.',
+    'risanato': 'Il risanamento è riuscito: il materiale può essere avviato a moltiplicazione.',
     'da-valutare': 'Esito non conclusivo: la decisione si prende dal PC.'
   }[ms.key] || '';
   return `<div class="ris-box molt">
@@ -5288,6 +5292,7 @@ function renderMoltiplicazioneHtml(c) {
     ${row('Materiale', m.materiale)}
     ${row('Quantità', m.quantita)}
     ${row('Destinazione', m.destinazione)}
+    ${m.risanamento ? row('Risanamento', (m.risanamento.metodo || '') + (m.risanamento.esito ? ' — ' + m.risanamento.esito : '')) : ''}
     ${row('Data avvio', fmtData(m.dataAvvio))}
     ${row('Data conclusione', fmtData(m.dataFine))}
     ${msg ? `<div class="ris-wait" style="margin-top:6px">${msg}</div>` : ''}
@@ -5308,6 +5313,7 @@ function renderCampioni() {
       || (c.laboratorio||'').toLowerCase().includes(search)
       || (c.vineyardName||'').toLowerCase().includes(search)
       || (c.codice||'').toLowerCase().includes(search)
+      || (c.piante||[]).some(p => String(p).toLowerCase().includes(search))
       || (haMolt(c) && (('moltiplicazione ' + ((c.moltiplicazione && c.moltiplicazione.materiale) || '') + ' ' + ((c.moltiplicazione && c.moltiplicazione.destinazione) || '')).toLowerCase().includes(search)))
       || (c.risultato && (
             (c.risultato.esito||'').toLowerCase().includes(search)
